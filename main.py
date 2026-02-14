@@ -94,8 +94,7 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 # ── API Keys ──
-DEEPSEEK_KEY = "sk-3625f83ade1f4e61b09f572d5d20f25f"
-GOOGLE_KEY   = "AIzaSyBynecX2F-fI8rNKW8AlGl5sOfSO1uK5qA"
+GOOGLE_KEY   = st.secrets["API_key"]
 
 # ── Available Models ──
 GEMINI_MODELS = {
