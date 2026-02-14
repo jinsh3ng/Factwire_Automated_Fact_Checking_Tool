@@ -98,8 +98,13 @@ GOOGLE_KEY   = st.secrets["API_key"]
 
 # ── Available Models ──
 GEMINI_MODELS = {
-    "Gemini 2.0 Flash ⚡ Fastest": "gemini-2.0-flash",
-    "Gemini 2.5 Pro 🧠 Most Capable": "gemini-2.5-pro",
+    "Gemini 2.0 Flash": "gemini-2.0-flash",
+    "Gemini 2.0 Pro": "gemini-2.0-pro",
+}
+
+MODEL_DESCRIPTIONS = {
+    "Gemini 2.0 Flash": "Ultra-fast responses, ideal for quick fact-checks.",
+    "Gemini 2.0 Pro": "Deeper reasoning and analysis, better for nuanced claims.",
 }
 
 # ── Sidebar ──
@@ -112,7 +117,13 @@ with st.sidebar:
         help="Select the Gemini model used for all 3 pipeline steps.",
     )
     selected_model = GEMINI_MODELS[selected_model_name]
-    st.markdown(f'<div style="font-size:11px;color:#888;margin-top:-8px;margin-bottom:16px">Model ID: <code>{selected_model}</code></div>', unsafe_allow_html=True)
+    st.markdown(
+        f'<div style="font-size:11px;color:#888;margin-top:-8px;margin-bottom:16px">'
+        f'Model ID: <code>{selected_model}</code><br>'
+        f'{MODEL_DESCRIPTIONS[selected_model_name]}'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
     st.markdown("---")
     st.markdown("### Pipeline")
     st.markdown(f"""
@@ -126,7 +137,17 @@ with st.sidebar:
 
 # ── PDF Upload ──
 uploaded_file = st.file_uploader("Upload a PDF document to fact-check", type=["pdf"])
-
+# ── PDF Preview ──
+if uploaded_file is not None:
+    with st.expander("📄 Document Preview", expanded=False):
+        reader = PdfReader(uploaded_file)
+        for i, page in enumerate(reader.pages):
+            text = page.extract_text() or ""
+            if text.strip():
+                st.markdown(f"**Page {i+1}**")
+                st.text(text)
+                st.markdown("---")
+        uploaded_file.seek(0)
 # ── Step 1: Extract Claims ──
 if st.button("Extract Claims", type="primary", use_container_width=True):
     if uploaded_file is None:
