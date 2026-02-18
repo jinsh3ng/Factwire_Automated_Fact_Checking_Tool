@@ -74,7 +74,7 @@ def search_evidence(claims: list[dict], api_key: str, model: str) -> dict:
         return {"summary": summary, "sources": sources}
 
     evidence = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=20) as executor:
         futures = {executor.submit(search_single, c["claim"]): c["claim"] for c in claims}
         for f in concurrent.futures.as_completed(futures):
             claim_text = futures[f]

@@ -9,8 +9,7 @@ import json
 # ── Page Config ──
 st.set_page_config(
     page_title="Dow Jones Fact Checker",
-    page_icon="📰",
-    layout="wide",
+    layout="wide"
 )
 
 # ── Load logo as base64 ──
@@ -36,10 +35,18 @@ if logo_b64:
         <p style="margin: 0; color: #444; font-size: 13px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;">
             Proof of Concept: Automated Fact Checker
         </p>
+        <p style="margin: 4px 0 0 0; color: #666; font-size: 12px;">
+            Developed by Jinsheng · 
+            <a href="https://github.com/jinsh3ng/FactWire" target="_blank" 
+               style="color: #002D54; text-decoration: none; font-weight: 600;">
+               View Source Code
+            </a>
         </p>
       </div>
     </div>
     """, unsafe_allow_html=True)
+
+
 # ── Footer ──
 st.markdown("""
     <style>
@@ -98,13 +105,13 @@ GOOGLE_KEY   = st.secrets["API_key"]
 
 # ── Available Models ──
 GEMINI_MODELS = {
-    "Gemini 2.0 Flash": "gemini-2.0-flash",
-    "Gemini 2.0 Pro": "gemini-2.0-pro",
+    "Gemini 2.5 Flash": "gemini-2.5-flash",
+    "Gemini 2.5 Pro": "gemini-2.5-pro",
 }
 
 MODEL_DESCRIPTIONS = {
-    "Gemini 2.0 Flash": "Ultra-fast responses, ideal for quick fact-checks.",
-    "Gemini 2.0 Pro": "Deeper reasoning and analysis, better for nuanced claims.",
+    "Gemini 2.5 Flash": "Ultra-fast responses, ideal for quick fact-checks.",
+    "Gemini 2.5 Pro": "Deeper reasoning and analysis, better for nuanced claims.",
 }
 
 # ── Sidebar ──
@@ -361,9 +368,4 @@ if "results" in st.session_state:
             render_claims([r for r in results if r.get("status", "").lower() == "unsubstantiated"])
 
     st.markdown("---")
-    st.download_button(
-        "Download Results as JSON",
-        data=json.dumps(results, indent=2),
-        file_name="fact_check_results.json",
-        mime="application/json",
-    )
+ 
