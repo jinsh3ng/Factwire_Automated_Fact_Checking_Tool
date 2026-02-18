@@ -20,11 +20,14 @@ def extract_claims(text: str, api_key: str, model: str) -> list[dict]:
         contents=(
             "You are a claim extraction agent.\n"
             "Extract only specific, verifiable factual claims from the text.\n\n"
-            "INCLUDE: statistics, percentages, awards, rankings, technical specs, "
+            "INCLUDE: statistics, percentages, awards, rankings, "
+            "measurable technical metrics (e.g. speed, capacity, weight, resolution), "
             "dates, named endorsements, regulatory approvals, concrete comparisons.\n\n"
             "EXCLUDE: subjective opinions, vague superlatives ('best ever', 'amazing'), "
-            "marketing puffery, future promises without evidence.\n\n"
-            'Return JSON: {"claims": [{"claim": "...", "category": "statistic|award|spec|comparison|endorsement", "verbatim_quote": "..."}]}\n\n'
+            "marketing puffery, future promises without evidence, "
+            "biographical descriptions, job titles, author attributions, "
+            "publication metadata (article titles, edition names, section labels).\n\n"
+            'Return JSON: {"claims": [{"claim": "...", "category": "statistic|award|metric|comparison|endorsement", "verbatim_quote": "..."}]}\n\n'
             f"Text:\n{text}"
         ),
         config=types.GenerateContentConfig(response_mime_type="application/json"),

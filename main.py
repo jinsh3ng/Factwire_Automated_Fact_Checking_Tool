@@ -203,35 +203,45 @@ if "claims" in st.session_state:
                 unsafe_allow_html=True
             )
     else:
-        # ── Edit mode ──
-        st.caption("Edit, remove, or add claims before running verification.")
-        edited_claims = []
-        for i, c in enumerate(claims):
-            col1, col2 = st.columns([0.92, 0.08])
-            with col1:
-                new_text = st.text_input(
-                    f"Claim #{i+1}", value=c["claim"], key=f"claim_{i}", label_visibility="collapsed",
-                )
-            with col2:
-                remove = st.button("✕", key=f"remove_{i}", help="Remove this claim")
-            if not remove and new_text.strip():
-                edited_claims.append({
-                    "claim": new_text.strip(),
-                    "category": c.get("category", ""),
-                    "verbatim_quote": c.get("verbatim_quote", ""),
-                })
+            # ── Edit mode ──
+            st.caption("Edit, remove, or add claims before running verification.")
+            edited_claims = []
+            remove_index = None
 
-        # Add new claim
-        new_claim = st.text_input("➕ Add a new claim", placeholder="Type a claim and press Enter...", key="new_claim_input")
-        if new_claim and new_claim.strip():
-            edited_claims.append({"claim": new_claim.strip(), "category": "", "verbatim_quote": ""})
-            st.session_state["claims"] = edited_claims
+            for i, c in enumerate(claims):
+                col1, col2 = st.columns([0.92, 0.08])
+                with col1:
+                    new_text = st.text_input(
+                        f"Claim #{i+1}", value=c["claim"], key=f"claim_{i}", label_visibility="collapsed",
+                    )
+                with col2:
+                    if st.button("✕", key=f"remove_{i}", help="Remove this claim"):
+                        remove_index = i
 
-        # Save edits
-        if st.button("Save Changes", use_container_width=True):
-            st.session_state["claims"] = edited_claims
-            st.session_state["edit_mode"] = False
-            st.rerun()
+                if new_text.strip():
+                    edited_claims.append({
+                        "claim": new_text.strip(),
+                        "category": c.get("category", ""),
+                        "verbatim_quote": c.get("verbatim_quote", ""),
+                    })
+
+            # Apply removal immediately
+            if remove_index is not None:
+                edited_claims.pop(remove_index)
+                st.session_state["claims"] = edited_claims
+                st.rerun()
+
+            # Add new claim
+            new_claim = st.text_input("➕ Add a new claim", placeholder="Type a claim and press Enter...", key="new_claim_input")
+            if new_claim and new_claim.strip():
+                edited_claims.append({"claim": new_claim.strip(), "category": "", "verbatim_quote": ""})
+                st.session_state["claims"] = edited_claims
+
+            # Save edits
+            if st.button("Save Changes", use_container_width=True):
+                st.session_state["claims"] = edited_claims
+                st.session_state["edit_mode"] = False
+                st.rerun()
 
     # ── Step 2 & 3: Verify Claims ──
     st.markdown("")
