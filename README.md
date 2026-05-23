@@ -1,6 +1,7 @@
 # 🔍 Factwire — Automated Fact Checking Tool
 
-<img width="1912" height="843" alt="image" src="https://github.com/user-attachments/assets/a7906c7c-0f44-4043-8293-b4249dcf832c" />
+<img width="1816" height="827" alt="image" src="https://github.com/user-attachments/assets/7cffdfd7-371a-42bb-8e3d-55a0e6d45972" />
+
 
 ## 1. Overview
 
@@ -46,7 +47,8 @@ FACT_CHECKER/
 
 ## 4. How It Works
 
-<img width="1089" height="488" alt="image" src="https://github.com/user-attachments/assets/4fc5ad55-934c-4a5d-bbb4-ea84cf6e7ac5" />
+<img width="1089" height="488" alt="image" src="https://github.com/user-attachments/assets/5d955493-4563-4214-9437-6af55636eaa3" />
+
 
 | Step | Description |
 |------|-------------|
