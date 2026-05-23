@@ -1,25 +1,28 @@
 import streamlit as st
 import base64
 import os
-from openai import OpenAI
+from dotenv import load_dotenv
 from pypdf import PdfReader
 from scripts import get_text, extract_claims, search_evidence, judge_claims
 import json
 
+# ── Load .env ──
+load_dotenv()
+
 # ── Page Config ──
 st.set_page_config(
-    page_title="Dow Jones Fact Checker",
+    page_title="Factwire — Automated Fact Checker",
     layout="wide"
 )
 
 # ── Load logo as base64 ──
-LOGO_PATH = os.path.join(os.path.dirname(__file__), "dj_logo.png")
+LOGO_PATH = os.path.join(os.path.dirname(__file__), "news_logo.png")
 logo_b64 = ""
 if os.path.exists(LOGO_PATH):
     with open(LOGO_PATH, "rb") as f:
         logo_b64 = base64.b64encode(f.read()).decode()
 
-# ── Custom CSS — Light theme with Dow Jones navy accents ──
+# ── Custom CSS — Light theme with navy accents ──
 st.markdown("""
 """, unsafe_allow_html=True)
 
@@ -27,9 +30,9 @@ st.markdown("""
 if logo_b64:
     st.markdown(f"""
     <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 32px; padding-bottom: 20px; border-bottom: 1px solid #eee;">
-      <img src="data:image/png;base64,{logo_b64}" height="60" style="object-fit: contain;">
+      <img src="data:image/png;base64,{logo_b64}" height="60" style="object-fit: contain; border-radius: 8px;">
       <div style="display: flex; flex-direction: column; justify-content: center;">
-        <h1 style="margin: 0; font-size: 32px; font-family: 'Georgia', serif; color: #002D54; line-height: 0.95;">
+        <h1 style="margin: 0; font-size: 32px; font-family: 'Georgia', serif; color: #2E456E; line-height: 0.95;">
             Factwire
         </h1>
         <p style="margin: 0; color: #444; font-size: 13px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;">
@@ -38,7 +41,7 @@ if logo_b64:
         <p style="margin: 4px 0 0 0; color: #666; font-size: 12px;">
             Developed by Jinsheng · 
             <a href="https://github.com/jinsh3ng/FactWire" target="_blank" 
-               style="color: #002D54; text-decoration: none; font-weight: 600;">
+               style="color: #2E456E; text-decoration: none; font-weight: 600;">
                View Source Code
             </a>
         </p>
@@ -66,15 +69,15 @@ st.markdown("""
     }
     </style>
     <div class="footer">
-        Developed by <span style="color: #002D54; font-weight: 600; font-style: normal;">Jinsheng</span>  
+        Developed by <span style="color: #2E456E; font-weight: 600; font-style: normal;">Jinsheng</span>  
     </div>
 """, unsafe_allow_html=True)
-# ── Custom CSS — Dow Jones Navy Theme ──
+# ── Custom CSS — Navy Theme ──
 st.markdown("""
     <style>
     /* Primary Button Styling */
     div.stButton > button[kind="primary"] {
-        background-color: #002D54; /* Dow Jones Navy */
+        background-color: #2E456E;
         color: white;
         border: none;
         border-radius: 4px;
@@ -83,40 +86,54 @@ st.markdown("""
 
     /* Hover effect */
     div.stButton > button[kind="primary"]:hover {
-        background-color: #004077; /* Slightly lighter navy */
+        background-color: #3A5A8A;
         color: white;
         border: none;
     }
 
     /* Secondary/Regular Button Styling */
     div.stButton > button[kind="secondary"] {
-        border: 1px solid #002D54;
-        color: #002D54;
+        border: 1px solid #2E456E;
+        color: #2E456E;
     }
 
     /* Target the 'Extract Claims' and 'Verify Claims' buttons specifically */
     .st-emotion-cache-199z605 {
-        background-color: #002D54 !important;
+        background-color: #2E456E !important;
     }
     </style>
 """, unsafe_allow_html=True)
-# ── API Keys ──
-GOOGLE_KEY   = st.secrets["API_key"]
 
-# ── Available Models ──
-GEMINI_MODELS = {
-    "Gemini 2.5 Flash": "gemini-2.5-flash",
-    "Gemini 2.5 Pro": "gemini-2.5-pro",
-}
-
-MODEL_DESCRIPTIONS = {
-    "Gemini 2.5 Flash": "Ultra-fast responses, ideal for quick fact-checks.",
-    "Gemini 2.5 Pro": "Deeper reasoning and analysis, better for nuanced claims.",
-}
+# ── API Key: .env → sidebar input ──
+GOOGLE_KEY = os.getenv("API_KEY", "")
 
 # ── Sidebar ──
 with st.sidebar:
+    st.markdown("### 🔑 API Key")
+    api_input = st.text_input(
+        "Google Gemini API Key",
+        value=GOOGLE_KEY,
+        type="password",
+        help="Loaded from .env if set. You can also paste your key here.",
+    )
+    GOOGLE_KEY = api_input.strip() if api_input else GOOGLE_KEY
+
+    if not GOOGLE_KEY:
+        st.warning("Enter your Google Gemini API key to proceed.")
+
+    st.markdown("---")
     st.markdown("### Model Selection")
+    # ── Available Models ──
+    GEMINI_MODELS = {
+        "Gemini 2.5 Flash": "gemini-2.5-flash",
+        "Gemini 2.5 Pro": "gemini-2.5-pro",
+    }
+
+    MODEL_DESCRIPTIONS = {
+        "Gemini 2.5 Flash": "Ultra-fast responses, ideal for quick fact-checks.",
+        "Gemini 2.5 Pro": "Deeper reasoning and analysis, better for nuanced claims.",
+    }
+
     selected_model_name = st.selectbox(
         "Choose Gemini model",
         options=list(GEMINI_MODELS.keys()),
@@ -157,7 +174,9 @@ if uploaded_file is not None:
         uploaded_file.seek(0)
 # ── Step 1: Extract Claims ──
 if st.button("Extract Claims", type="primary", use_container_width=True):
-    if uploaded_file is None:
+    if not GOOGLE_KEY:
+        st.error("Please enter your Google Gemini API key in the sidebar.")
+    elif uploaded_file is None:
         st.error("Please upload a PDF document.")
     else:
         text = "\n".join(page.extract_text() or "" for page in PdfReader(uploaded_file).pages)
@@ -196,9 +215,9 @@ if "claims" in st.session_state:
         # ── Preview mode ──
         for i, c in enumerate(claims, 1):
             category = c.get("category", "")
-            cat_html = f'<span style="background:#e8f0fe;color:#1a73e8;padding:2px 8px;border-radius:12px;font-size:11px;margin-left:8px">{category}</span>' if category else ""
+            cat_html = f'<span style="background:#dce4f0;color:#2E456E;padding:2px 8px;border-radius:12px;font-size:11px;margin-left:8px">{category}</span>' if category else ""
             st.markdown(
-                f'<div style="padding:10px 14px;background:#fafafa;border-left:3px solid #1a73e8;margin-bottom:6px;border-radius:4px;font-size:14px">'
+                f'<div style="padding:10px 14px;background:#fafafa;border-left:3px solid #2E456E;margin-bottom:6px;border-radius:4px;font-size:14px">'
                 f'<b>#{i:02d}</b> {c["claim"]}{cat_html}</div>',
                 unsafe_allow_html=True
             )
@@ -246,20 +265,23 @@ if "claims" in st.session_state:
     # ── Step 2 & 3: Verify Claims ──
     st.markdown("")
     if st.button("Verify Claims", type="primary", use_container_width=True):
-        current_claims = st.session_state["claims"]
-        if not current_claims:
-            st.error("No claims to verify.")
+        if not GOOGLE_KEY:
+            st.error("Please enter your Google Gemini API key in the sidebar.")
         else:
-            # Step 2
-            with st.status(f"**Step 2/3** — Searching for evidence with {selected_model_name}...", expanded=True) as status:
-                evidence = search_evidence(current_claims, GOOGLE_KEY, selected_model)
-                status.update(label="**Step 2/3** — Evidence gathered", state="complete")
-            # Step 3
-            with st.status(f"**Step 3/3** — Judging claims with {selected_model_name}...", expanded=True) as status:
-                results = judge_claims(current_claims, evidence, GOOGLE_KEY, selected_model)
-                status.update(label="**Step 3/3** — Fact-check complete", state="complete")
-            st.session_state["evidence"] = evidence
-            st.session_state["results"] = results
+            current_claims = st.session_state["claims"]
+            if not current_claims:
+                st.error("No claims to verify.")
+            else:
+                # Step 2
+                with st.status(f"**Step 2/3** — Searching for evidence with {selected_model_name}...", expanded=True) as status:
+                    evidence = search_evidence(current_claims, GOOGLE_KEY, selected_model)
+                    status.update(label="**Step 2/3** — Evidence gathered", state="complete")
+                # Step 3
+                with st.status(f"**Step 3/3** — Judging claims with {selected_model_name}...", expanded=True) as status:
+                    results = judge_claims(current_claims, evidence, GOOGLE_KEY, selected_model)
+                    status.update(label="**Step 3/3** — Fact-check complete", state="complete")
+                st.session_state["evidence"] = evidence
+                st.session_state["results"] = results
 
 
 # ── Display Results ──
@@ -297,8 +319,7 @@ if "results" in st.session_state:
     </div>
     """, unsafe_allow_html=True)
 
-    # ── Collapsible detailed results — collapsed by default ──
-# ── Collapsible detailed results ──
+    # ── Collapsible detailed results ──
     with st.expander("📋 View Detailed Results", expanded=False):
 
         tab_all, tab_sup, tab_con, tab_unsub = st.tabs([
@@ -319,7 +340,7 @@ if "results" in st.session_state:
                 status = r.get("status", "Unknown").lower()
                 reasoning = r.get("reasoning", "")
                 category = claim_category.get(claim_text, "")
-                category_html = f'<span style="background:#e8f0fe;color:#1a73e8;padding:2px 8px;border-radius:12px;font-size:11px;margin-left:8px">{category}</span>' if category else ""
+                category_html = f'<span style="background:#dce4f0;color:#2E456E;padding:2px 8px;border-radius:12px;font-size:11px;margin-left:8px">{category}</span>' if category else ""
 
                 ev_data = evidence.get(claim_text, {})
                 sources = ev_data.get("sources", []) if isinstance(ev_data, dict) else []
@@ -332,7 +353,7 @@ if "results" in st.session_state:
                         title = s.get("title", url)
                         if url and url not in seen:
                             seen.add(url)
-                            links.append(f'<a href="{url}" target="_blank" style="color:#1a73e8;text-decoration:none;font-size:12px">↗ {title}</a>')
+                            links.append(f'<a href="{url}" target="_blank" style="color:#2E456E;text-decoration:none;font-size:12px">↗ {title}</a>')
                     if links:
                         source_html = '<div style="margin-top:6px">' + " · ".join(links[:3]) + '</div>'
 
@@ -378,4 +399,3 @@ if "results" in st.session_state:
             render_claims([r for r in results if r.get("status", "").lower() == "unsubstantiated"])
 
     st.markdown("---")
- 
